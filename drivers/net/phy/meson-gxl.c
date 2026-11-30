@@ -14,6 +14,7 @@
 #include <linux/netdevice.h>
 #include <linux/bitfield.h>
 #include <linux/smscphy.h>
+#include <linux/linkmode.h>
 
 #define TSTCNTL		20
 #define  TSTCNTL_READ		BIT(15)
@@ -199,6 +200,26 @@ read_status_continue:
 	return genphy_read_status(phydev);
 }
 
+
+/* S4 (S905W2 等) 內建 100M PHY：預設只廣告 100baseT-Half，導致對端談成半雙工、
+ * 封包過不去。這裡強制只廣告 100baseT-Full。 */
+static int meson_s4_phy_config_init(struct phy_device *phydev)
+{
+	int ret;
+
+	ret = smsc_phy_config_init(phydev);
+	if (ret)
+		return ret;
+
+	/* supported 也要一起改，否則後續 phylib 會用 supported 覆蓋 advertising */
+	linkmode_zero(phydev->supported);
+	linkmode_set_bit(ETHTOOL_LINK_MODE_100baseT_Full_BIT, phydev->supported);
+	linkmode_zero(phydev->advertising);
+	linkmode_set_bit(ETHTOOL_LINK_MODE_100baseT_Full_BIT, phydev->advertising);
+
+	return 0;
+}
+
 static struct phy_driver meson_gxl_phy[] = {
 	{
 		PHY_ID_MATCH_EXACT(0x01814400),
@@ -220,7 +241,7 @@ static struct phy_driver meson_gxl_phy[] = {
 		/* PHY_BASIC_FEATURES */
 		.flags		= PHY_IS_INTERNAL,
 		.probe		= smsc_phy_probe,
-		.config_init	= smsc_phy_config_init,
+		.config_init	= meson_s4_phy_config_init,
 		.soft_reset     = genphy_soft_reset,
 		.read_status	= lan87xx_read_status,
 		.config_intr	= smsc_phy_config_intr,

@@ -103,6 +103,19 @@
 			};
 		};
 	};
+
+	/*
+	 * W522A (Amlogic W1/W155S1) combo Wi-Fi/Bluetooth module, out-of-tree
+	 * driver only (no mainline support). Host IRQ for the SDIO Wi-Fi
+	 * function; power is shared with the sdio_pwrseq reset line above.
+	 */
+	aml_wifi: aml_wifi {
+		compatible = "amlogic,aml-wifi";
+		status = "okay";
+		irq_trigger_type = "GPIO_IRQ_LOW";
+		interrupt-parent = <&gpio_intc>;
+		interrupts = <GPIOX_7 IRQ_TYPE_LEVEL_LOW>;
+	};
 };
 
 &pwm_ef {
@@ -116,26 +129,51 @@
 };
 
 /*
- * Bluetooth UART: 2-wire only (no hardware flow control).
- * Adding uart_a_cts_rts_pins + uart-has-rtscts here hangs boot before
- * any console output reaches the network or the screen (tested 2026-12-02,
- * confirmed by bisection — unrelated to the bt-reset-hog below). The CTS/RTS
- * pin group likely collides with another in-use function; not investigated
- * further yet.
+ * Bluetooth UART, 4-wire with hardware flow control. The earlier 2026-12-02
+ * hang with this pin group enabled was caused by the bt-reset-hog statically
+ * driving GPIOX_17 high from boot — now that hci_aml's own enable-gpios
+ * toggles that line itself (see the bluetooth child node below), both
+ * together boot fine.
  */
 &uart_a {
 	status = "okay";
-	pinctrl-0 = <&uart_a_pins>;
+	pinctrl-0 = <&uart_a_pins>, <&uart_a_cts_rts_pins>;
 	pinctrl-names = "default";
+	uart-has-rtscts;
+
+	/*
+	 * Amlogic W155S1 (W1 combo) Bluetooth, brought up by hci_aml (serdev).
+	 * enable-gpios must see a real low->high transition at probe time for
+	 * the chip's BT side to wake up — a boot-time gpio-hog that just holds
+	 * the pin statically high never produced a reply from the chip.
+	 * clocks/vddio-supply are stub providers: the W1 combo die is already
+	 * powered and clocked via the Wi-Fi path (shared supply, sdio_32k),
+	 * these only satisfy the driver's API.
+	 */
+	bluetooth {
+		compatible = "amlogic,w155s1-bt";
+		enable-gpios = <&gpio GPIOX_17 GPIO_ACTIVE_HIGH>;
+		firmware-name = "aml/w1_bt_fw_uart.bin";
+		clocks = <&bt_lpo_32k>;
+		vddio-supply = <&bt_vddio>;
+	};
 };
 
-&gpio {
-	/* Keep the Bluetooth part out of reset so a userspace H4 attach can reach it */
-	bt-reset-hog {
-		gpio-hog;
-		gpios = <GPIOX_17 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "bt-reset";
+/ {
+	bt_lpo_32k: bt-lpo-32k {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <32768>;
+		clock-output-names = "bt_lpo_32k";
+	};
+
+	bt_vddio: bt-vddio {
+		compatible = "regulator-fixed";
+		regulator-name = "bt_vddio";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+		regulator-boot-on;
 	};
 };
 

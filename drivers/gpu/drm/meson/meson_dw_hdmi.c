@@ -793,7 +793,9 @@ static irqreturn_t dw_hdmi_top_thread_irq(int irq, void *dev_id)
 		dw_hdmi_setup_rx_sense(dw_hdmi->hdmi, hpd_connected,
 				       hpd_connected);
 
-		drm_helper_hpd_irq_event(dw_hdmi->bridge->dev);
+		/* X98mini: 交給 bridge connector 的 hotplug 路徑，
+		 * 不再重複呼叫 drm_helper_hpd_irq_event（6.18 會與
+		 * drm_client_dev_hotplug 互相死鎖） */
 		drm_bridge_hpd_notify(dw_hdmi->bridge,
 				      hpd_connected ? connector_status_connected
 						    : connector_status_disconnected);
@@ -1056,6 +1058,13 @@ static int meson_dw_hdmi_bind(struct device *dev, struct device *master,
 	}
 
 	meson_dw_hdmi_init(meson_dw_hdmi);
+
+	/*
+	 * X98mini: 暫時停用 HPD 中斷。6.18 的 drm_client_dev_hotplug 會在
+	 * threaded irq 裡與 fbdev client 的 atomic commit 互鎖，
+	 * 導致 fbcon/setfont 永久 D 狀態。熱插入改用 polling 偵測。
+	 */
+	disable_irq(irq);
 
 	/* Bridge / Connector */
 

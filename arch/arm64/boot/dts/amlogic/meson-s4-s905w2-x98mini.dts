@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: (GPL-2.0+ OR MIT)
 /*
  * X98 mini (Amlogic S905W2 / S4), 4GB RAM, 32GB eMMC, 100M Ethernet.
- * Mainline-only nodes: HDMI/VPU/USB are not described here.
+ * On-board W522A (SDIO WiFi + UART Bluetooth) has no mainline driver;
+ * only its power/reset lines are described here.
  */
 
 /dts-v1/;
@@ -114,10 +115,28 @@
 	status = "okay";
 };
 
+/*
+ * Bluetooth UART: 2-wire only (no hardware flow control).
+ * Adding uart_a_cts_rts_pins + uart-has-rtscts here hangs boot before
+ * any console output reaches the network or the screen (tested 2026-12-02,
+ * confirmed by bisection — unrelated to the bt-reset-hog below). The CTS/RTS
+ * pin group likely collides with another in-use function; not investigated
+ * further yet.
+ */
 &uart_a {
 	status = "okay";
 	pinctrl-0 = <&uart_a_pins>;
 	pinctrl-names = "default";
+};
+
+&gpio {
+	/* Keep the Bluetooth part out of reset so a userspace H4 attach can reach it */
+	bt-reset-hog {
+		gpio-hog;
+		gpios = <GPIOX_17 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "bt-reset";
+	};
 };
 
 &ir {
@@ -162,9 +181,12 @@
 	cap-sd-highspeed;
 	max-frequency = <50000000>;
 	disable-wp;
-	cd-gpios = <&gpio GPIOC_6 GPIO_ACTIVE_LOW>;
+	broken-cd;
 	vmmc-supply = <&vddao_3v3>;
 	vqmmc-supply = <&vddao_3v3>;
+	/* Sampling phase 270 deg and TX delay needed for reliable 50 MHz */
+	amlogic,mmc-clock-phases = <3 0 0>;
+	amlogic,mmc-tx-delay = <10>;
 };
 
 &emmc {

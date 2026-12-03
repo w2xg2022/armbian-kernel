@@ -56,26 +56,6 @@ enum yt921x_tag_code {
 	YT921X_TAG_CODE_FDB_COPY = 0x1c,
 };
 
-/* Open-coded version of dsa_xmit_port_mask() from newer kernels, which is
- * not available in 6.18. Same semantics as tag_ksz.c.
- */
-static unsigned long yt921x_xmit_port_mask(const struct net_device *dev)
-{
-	struct dsa_port *dp = dsa_user_to_port(dev);
-	unsigned long mask = BIT(dp->index);
-
-	if (IS_ENABLED(CONFIG_HSR) &&
-	    unlikely(dev->features & NETIF_F_HW_HSR_DUP)) {
-		struct net_device *hsr_dev = dp->hsr_dev;
-		struct dsa_port *other_dp;
-
-		dsa_hsr_foreach_port(other_dp, dp->ds, hsr_dev)
-			mask |= BIT(other_dp->index);
-	}
-
-	return mask;
-}
-
 static struct sk_buff *
 yt921x_tag_xmit(struct sk_buff *skb, struct net_device *netdev)
 {
@@ -93,7 +73,7 @@ yt921x_tag_xmit(struct sk_buff *skb, struct net_device *netdev)
 	ctrl = YT921X_TAG_CODE(YT921X_TAG_CODE_FORWARD) | YT921X_TAG_CODE_EN |
 	       YT921X_TAG_PRIO(skb->priority);
 	tag[2] = htons(ctrl);
-	ctrl = YT921X_TAG_TX_PORTS(yt921x_xmit_port_mask(netdev)) |
+	ctrl = YT921X_TAG_TX_PORTS(dsa_xmit_port_mask(skb, netdev)) |
 	       YT921X_TAG_PORT_EN;
 	tag[3] = htons(ctrl);
 

@@ -1233,6 +1233,38 @@
 			resets = <&clkc_audio AUD_RESET_TOACODEC>;
 			status = "disabled";
 		};
+
+		tohdmitx: audio-controller@744 {
+			compatible = "amlogic,s4-tohdmitx",
+				     "amlogic,g12a-tohdmitx";
+			reg = <0x0 0x744 0x0 0x4>;
+			#sound-dai-cells = <1>;
+			sound-name-prefix = "TOHDMITX";
+			resets = <&clkc_audio AUD_RESET_TOHDMITX>;
+			status = "disabled";
+		};
+	};
+
+	mali: gpu@fe400000 {
+		compatible = "amlogic,meson-g12a-mali", "arm,mali-bifrost";
+		reg = <0x0 0xfe400000 0x0 0x4000>;
+		interrupt-parent = <&gic>;
+		interrupts = <GIC_SPI 146 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 145 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 144 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-names = "job", "mmu", "gpu";
+		clocks = <&clkc_periphs CLKID_MALI_SEL>, <&clkc_periphs CLKID_MALI>;
+		clock-names = "core", "bus";
+		assigned-clocks = <&clkc_periphs CLKID_MALI_0_SEL>,
+				  <&clkc_periphs CLKID_MALI_0_DIV>,
+				  <&clkc_periphs CLKID_MALI_SEL>;
+		assigned-clock-parents = <&clkc_pll CLKID_FCLK_DIV4>,
+					 <0>,
+					 <&clkc_periphs CLKID_MALI_0>;
+		assigned-clock-rates = <0>, <500000000>, <0>;
+		resets = <&reset RESET_MALI_APB>, <&reset RESET_MALI>;
+		#cooling-cells = <2>;
+		status = "disabled";
 	};
 
 	usb: usb@fe03a000 {

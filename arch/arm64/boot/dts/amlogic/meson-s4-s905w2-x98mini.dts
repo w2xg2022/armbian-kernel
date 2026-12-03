@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: (GPL-2.0+ OR MIT)
 /*
  * X98 mini (Amlogic S905W2 / S4), 4GB RAM, 32GB eMMC, 100M Ethernet.
- * On-board W522A (SDIO WiFi + UART Bluetooth) has no mainline driver;
- * only its power/reset lines are described here.
+ * On-board W522A (Amlogic W155S1: SDIO Wi-Fi + UART Bluetooth). Wi-Fi uses the
+ * vendor driver in drivers/net/wireless/aml_w1, Bluetooth uses hci_aml (serdev).
  */
 
 /dts-v1/;
 
 #include "meson-s4.dtsi"
 #include <dt-bindings/sound/meson-g12a-toacodec.h>
+#include <dt-bindings/sound/meson-g12a-tohdmitx.h>
 
 / {
 	model = "X98mini";
@@ -284,8 +285,12 @@
 		compatible = "amlogic,axg-sound-card";
 		model = "X98MINI";
 		audio-widgets = "Line", "Lineout";
-		audio-aux-devs = <&tdmout_c>;
-		audio-routing = "TDMOUT_C IN 0", "FRDDR_A OUT 2",
+		audio-aux-devs = <&tdmout_b>, <&tdmout_c>;
+		audio-routing = "TDMOUT_B IN 0", "FRDDR_A OUT 1",
+				"TDMOUT_B IN 1", "FRDDR_B OUT 1",
+				"TDMOUT_B IN 2", "FRDDR_C OUT 1",
+				"TDM_B Playback", "TDMOUT_B OUT",
+				"TDMOUT_C IN 0", "FRDDR_A OUT 2",
 				"TDMOUT_C IN 1", "FRDDR_B OUT 2",
 				"TDMOUT_C IN 2", "FRDDR_C OUT 2",
 				"TDM_C Playback", "TDMOUT_C OUT",
@@ -313,6 +318,30 @@
 
 		dai-link-2 {
 			sound-dai = <&frddr_c>;
+		};
+
+		/* 8ch hdmi interface */
+		dai-link-5 {
+			sound-dai = <&tdmif_b>;
+			dai-format = "i2s";
+			dai-tdm-slot-tx-mask-0 = <1 1>;
+			dai-tdm-slot-tx-mask-1 = <1 1>;
+			dai-tdm-slot-tx-mask-2 = <1 1>;
+			dai-tdm-slot-tx-mask-3 = <1 1>;
+			mclk-fs = <256>;
+
+			codec {
+				sound-dai = <&tohdmitx TOHDMITX_I2S_IN_B>;
+			};
+		};
+
+		/* hdmi glue */
+		dai-link-6 {
+			sound-dai = <&tohdmitx TOHDMITX_I2S_OUT>;
+
+			codec {
+				sound-dai = <&hdmi_tx>;
+			};
 		};
 
 		/* i2s jack output interface */
@@ -363,7 +392,15 @@
 	status = "okay";
 };
 
+&tdmif_b {
+	status = "okay";
+};
+
 &tdmif_c {
+	status = "okay";
+};
+
+&tdmout_b {
 	status = "okay";
 };
 
@@ -373,6 +410,26 @@
 
 &toacodec {
 	status = "okay";
+};
+
+&tohdmitx {
+	status = "okay";
+};
+
+&mali {
+	status = "okay";
+};
+
+/ {
+	leds {
+		compatible = "gpio-leds";
+
+		led-status {
+			label = "x98mini:status";
+			gpios = <&gpio GPIOD_11 GPIO_ACTIVE_HIGH>;
+			default-state = "on";
+		};
+	};
 };
 
 /* AV mute line (active high): drive low to unmute. */

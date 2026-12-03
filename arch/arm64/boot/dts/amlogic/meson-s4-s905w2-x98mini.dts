@@ -8,6 +8,7 @@
 /dts-v1/;
 
 #include "meson-s4.dtsi"
+#include <dt-bindings/sound/meson-g12a-toacodec.h>
 
 / {
 	model = "X98mini";
@@ -261,6 +262,125 @@
 	status = "okay";
 };
 
+/*
+ * Vendor's own crg_host_init() unconditionally adds this property on every
+ * S4/S4D/T3/T5/T7 board, host mode or not, suggesting it's a baseline
+ * requirement rather than a board-specific workaround. generic-xhci's
+ * xhci-plat.c already has a matching upstream quirk — USB2 LPM state
+ * transitions on this xHC likely corrupt its own register state (plausible
+ * match for the external-abort-in-xhci_ring_ep_doorbell crash seen whenever
+ * a USB device is plugged in), independent of the board having no wired
+ * SuperSpeed ports (confirmed from the stock Android dts: usb3phy portnum=0,
+ * matching the 4-pin USB2-only Type-A connectors on this board).
+ */
 &usb {
 	status = "okay";
+	usb2-lpm-disable;
+};
+
+/* AV (3.5mm) analog audio: TDM-C -> TOACODEC -> internal T9015 codec. */
+/ {
+	sound {
+		compatible = "amlogic,axg-sound-card";
+		model = "X98MINI";
+		audio-widgets = "Line", "Lineout";
+		audio-aux-devs = <&tdmout_c>;
+		audio-routing = "TDMOUT_C IN 0", "FRDDR_A OUT 2",
+				"TDMOUT_C IN 1", "FRDDR_B OUT 2",
+				"TDMOUT_C IN 2", "FRDDR_C OUT 2",
+				"TDM_C Playback", "TDMOUT_C OUT",
+				"Lineout", "ACODEC LOLP",
+				"Lineout", "ACODEC LORP";
+
+		clocks = <&clkc_pll CLKID_MPLL2>,
+			 <&clkc_pll CLKID_MPLL0>,
+			 <&clkc_pll CLKID_MPLL1>;
+
+		assigned-clocks = <&clkc_pll CLKID_MPLL2>,
+				  <&clkc_pll CLKID_MPLL0>,
+				  <&clkc_pll CLKID_MPLL1>;
+		assigned-clock-rates = <294912000>,
+				       <270950400>,
+				       <393216000>;
+
+		dai-link-0 {
+			sound-dai = <&frddr_a>;
+		};
+
+		dai-link-1 {
+			sound-dai = <&frddr_b>;
+		};
+
+		dai-link-2 {
+			sound-dai = <&frddr_c>;
+		};
+
+		/* i2s jack output interface */
+		dai-link-3 {
+			sound-dai = <&tdmif_c>;
+			dai-format = "i2s";
+			dai-tdm-slot-tx-mask-0 = <1 1>;
+			mclk-fs = <256>;
+
+			codec {
+				sound-dai = <&toacodec TOACODEC_IN_C>;
+			};
+		};
+
+		/* acodec glue */
+		dai-link-4 {
+			sound-dai = <&toacodec TOACODEC_OUT>;
+
+			codec {
+				sound-dai = <&acodec>;
+			};
+		};
+	};
+};
+
+&acodec {
+	AVDD-supply = <&vddio_ao1v8>;
+	status = "okay";
+};
+
+&clkc_audio {
+	status = "okay";
+};
+
+&arb {
+	status = "okay";
+};
+
+&frddr_a {
+	status = "okay";
+};
+
+&frddr_b {
+	status = "okay";
+};
+
+&frddr_c {
+	status = "okay";
+};
+
+&tdmif_c {
+	status = "okay";
+};
+
+&tdmout_c {
+	status = "okay";
+};
+
+&toacodec {
+	status = "okay";
+};
+
+/* AV mute line (active high): drive low to unmute. */
+&gpio {
+	avout-unmute-hog {
+		gpio-hog;
+		gpios = <GPIOH_5 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "avout_mute";
+	};
 };

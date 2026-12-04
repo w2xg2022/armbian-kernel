@@ -92,6 +92,12 @@
 			thermal-sensors = <&soc_temp>;
 
 			trips {
+				soc_passive: trip-passive {
+					temperature = <85000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
 				soc_hot: trip-hot {
 					temperature = <95000>;
 					hysteresis = <5000>;

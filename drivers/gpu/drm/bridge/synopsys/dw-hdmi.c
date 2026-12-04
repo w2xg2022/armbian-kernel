@@ -3054,6 +3054,18 @@ static irqreturn_t dw_hdmi_hardirq(int irq, void *dev_id)
 
 	intr_stat = hdmi_readb(hdmi, HDMI_IH_PHY_STAT0);
 	if (intr_stat) {
+		/*
+		 * Platforms that keep HPD on the polling path must never reach
+		 * dw_hdmi_irq(): its drm_helper_hpd_irq_event() call deadlocks
+		 * against the fbdev client if it runs during probe/bind.
+		 * Acknowledge the status and leave the sources masked.
+		 */
+		if (hdmi->plat_data->no_hpd_irq) {
+			hdmi_writeb(hdmi, intr_stat, HDMI_IH_PHY_STAT0);
+			hdmi_writeb(hdmi, 0xff, HDMI_IH_MUTE_PHY_STAT0);
+			return IRQ_HANDLED;
+		}
+
 		hdmi_writeb(hdmi, ~0, HDMI_IH_MUTE_PHY_STAT0);
 		return IRQ_WAKE_THREAD;
 	}
@@ -3477,6 +3489,16 @@ struct dw_hdmi *dw_hdmi_probe(struct platform_device *pdev,
 					dev_name(dev), hdmi);
 	if (ret)
 		goto err_res;
+
+	/*
+	 * Mask the PHY status (HPD / RX sense) sources before anything can
+	 * reach the threaded handler.  Only the I2CM completion is wanted on
+	 * this line; HPD is polled by the platform.
+	 */
+	if (plat_data->no_hpd_irq) {
+		hdmi_writeb(hdmi, 0xff, HDMI_IH_PHY_STAT0);
+		hdmi_writeb(hdmi, 0xff, HDMI_IH_MUTE_PHY_STAT0);
+	}
 
 	/*
 	 * To prevent overflows in HDMI_IH_FC_STAT2, set the clk regenerator

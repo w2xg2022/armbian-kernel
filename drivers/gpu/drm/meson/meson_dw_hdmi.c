@@ -1077,8 +1077,17 @@ static int meson_dw_hdmi_bind(struct device *dev, struct device *master,
 	dw_plat_data->ycbcr_420_allowed = true;
 	dw_plat_data->disable_cec = true;
 	dw_plat_data->output_port = 1;
-	if (dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-s4-dw-hdmi"))
+	if (dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-s4-dw-hdmi")) {
 		dw_plat_data->phy_force_vendor = 1;
+		/*
+		 * X98mini(S4): HPD 走輪詢，這條 irq 只留 I2CM(DDC/EDID) 的
+		 * 完成中斷。實測（20261204）：若讓 dw_hdmi_irq() 在 probe/
+		 * bind 階段跑 drm_helper_hpd_irq_event()，會跟 6.18 的
+		 * fbdev client 互鎖，整機卡死——黑屏、網口不亮、netconsole
+		 * 也吐不出東西，rootfs 從未掛載。
+		 */
+		dw_plat_data->no_hpd_irq = 1;
+	}
 
 	if (dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-gxl-dw-hdmi") ||
 	    dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-gxm-dw-hdmi") ||

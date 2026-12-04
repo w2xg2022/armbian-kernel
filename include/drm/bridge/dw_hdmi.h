@@ -162,6 +162,14 @@ struct dw_hdmi_plat_data {
 			     unsigned long mpixelclock);
 
 	unsigned int disable_cec : 1;
+
+	/*
+	 * Keep the DWC PHY status (HPD / RX sense) interrupt masked and never
+	 * wake the threaded handler for it.  Platforms using this keep HPD
+	 * detection on the polling path instead; the interrupt line stays
+	 * available for the I2CM (DDC/EDID) completion only.
+	 */
+	unsigned int no_hpd_irq : 1;
 };
 
 struct dw_hdmi *dw_hdmi_probe(struct platform_device *pdev,

@@ -741,10 +741,16 @@ static void dw_hdmi_setup_hpd(struct dw_hdmi *hdmi,
 	dw_hdmi->data->top_write(dw_hdmi, HDMITX_TOP_INTR_STAT_CLR,
 			  HDMITX_TOP_INTR_HPD_RISE | HDMITX_TOP_INTR_HPD_FALL);
 
-	/* Unmask interrupts */
+	/*
+	 * X98mini: 不放行 HPD 的 rise/fall。這條中斷線同時承載 DWC 控制器
+	 * 中斷（I2CM DONE，EDID 讀取靠它），不能整條 disable_irq；但 HPD
+	 * 事件會進 threaded irq，與 6.18 的 drm_client_dev_hotplug /
+	 * fbdev atomic commit 互鎖。因此只保留 CORE(bit0)，熱插拔改用
+	 * 輪詢（connector .detect 直接讀 HDMITX_TOP_STAT0）。
+	 */
 	dw_hdmi_top_write_bits(dw_hdmi, HDMITX_TOP_INTR_MASKN,
 			HDMITX_TOP_INTR_HPD_RISE | HDMITX_TOP_INTR_HPD_FALL,
-			HDMITX_TOP_INTR_HPD_RISE | HDMITX_TOP_INTR_HPD_FALL);
+			0);
 }
 
 static const struct dw_hdmi_phy_ops meson_dw_hdmi_phy_ops = {
@@ -793,12 +799,8 @@ static irqreturn_t dw_hdmi_top_thread_irq(int irq, void *dev_id)
 		dw_hdmi_setup_rx_sense(dw_hdmi->hdmi, hpd_connected,
 				       hpd_connected);
 
-		/* X98mini: 交給 bridge connector 的 hotplug 路徑，
-		 * 不再重複呼叫 drm_helper_hpd_irq_event（6.18 會與
-		 * drm_client_dev_hotplug 互相死鎖） */
-		drm_bridge_hpd_notify(dw_hdmi->bridge,
-				      hpd_connected ? connector_status_connected
-						    : connector_status_disconnected);
+		/* X98mini: HPD 已改用輪詢，這裡不再通知 hotplug，
+		 * 避免與 fbdev atomic commit 死鎖（原本就是這個呼叫出問題） */
 	}
 
 	return IRQ_HANDLED;
@@ -1060,11 +1062,10 @@ static int meson_dw_hdmi_bind(struct device *dev, struct device *master,
 	meson_dw_hdmi_init(meson_dw_hdmi);
 
 	/*
-	 * X98mini: 暫時停用 HPD 中斷。6.18 的 drm_client_dev_hotplug 會在
-	 * threaded irq 裡與 fbdev client 的 atomic commit 互鎖，
-	 * 導致 fbcon/setfont 永久 D 狀態。熱插入改用 polling 偵測。
+	 * X98mini: 這裡原本是 disable_irq(irq)，用來繞開 HPD/fbcon 死鎖。
+	 * 但那會連 DWC 的 I2CM DONE 中斷一起掐掉，導致 DDC 讀 EDID 每次
+	 * 都等到 timeout（-EAGAIN）。改為在 setup_hpd 只遮 HPD、保留 CORE。
 	 */
-	disable_irq(irq);
 
 	/* Bridge / Connector */
 

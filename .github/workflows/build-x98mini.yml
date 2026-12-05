@@ -1,0 +1,47 @@
+name: build-x98mini
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ x98mini/cloud-6.18.66 ]
+
+jobs:
+  kernel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu bc bison flex \
+            libssl-dev libelf-dev dwarves lz4 xz-utils
+
+      - name: Configure
+        run: make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- x98mini_defconfig
+
+      - name: Build Image and dtbs
+        run: make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j$(nproc) Image dtbs
+
+      - name: Package
+        run: |
+          VER=$(make -s kernelrelease ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LOCALVERSION=-ophub)
+          echo "VER=$VER" >> $GITHUB_ENV
+          OUT=out/$VER
+          mkdir -p $OUT/boot/dtb/amlogic
+          cp arch/arm64/boot/Image $OUT/boot/zImage
+          cp arch/arm64/boot/dts/amlogic/meson-s4-s905w2-x98mini.dtb $OUT/boot/dtb/amlogic/
+          cp .config $OUT/config-$VER
+          cp System.map $OUT/System.map-$VER
+          md5sum $OUT/boot/zImage $OUT/boot/dtb/amlogic/*.dtb > $OUT/MD5SUMS
+          cat $OUT/MD5SUMS
+          tar -czf x98mini-kernel-$VER.tar.gz -C out $VER
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x98mini-kernel
+          path: |
+            x98mini-kernel-*.tar.gz
+            out/*/boot/zImage
+            out/*/boot/dtb/amlogic/*.dtb

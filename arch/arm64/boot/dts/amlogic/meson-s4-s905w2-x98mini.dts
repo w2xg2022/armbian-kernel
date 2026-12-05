@@ -416,8 +416,26 @@
 	status = "okay";
 };
 
+/*
+ * S4 的 GPU 供電是固定迴路，沒有可程式化的 regulator。
+ * panfrost 對 g12a-mali 會去找名為 "mali" 的 supply，缺了會報
+ * _opp_set_regulators 失敗並退成 dummy；這裡補一個 fixed regulator，
+ * 讓電壓域描述正確，同時保留 devfreq OPP 運作。
+ */
+/ {
+	vdd_gpu: regulator-vdd-gpu {
+		compatible = "regulator-fixed";
+		regulator-name = "vdd_gpu";
+		regulator-min-microvolt = <700000>;
+		regulator-max-microvolt = <1000000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+};
+
 &mali {
 	status = "okay";
+	mali-supply = <&vdd_gpu>;
 };
 
 / {

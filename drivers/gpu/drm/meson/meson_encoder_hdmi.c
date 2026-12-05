@@ -456,6 +456,11 @@ int meson_encoder_hdmi_probe(struct meson_drm *priv)
 	drm_connector_attach_encoder(meson_encoder_hdmi->connector,
 				     &meson_encoder_hdmi->encoder);
 
+	/* S4 reports hotplug by polling only, there is no HPD interrupt */
+	if (meson_vpu_is_compatible(priv, VPU_COMPATIBLE_S4))
+		meson_encoder_hdmi->connector->polled =
+			DRM_CONNECTOR_POLL_CONNECT | DRM_CONNECTOR_POLL_DISCONNECT;
+
 	/*
 	 * We should have now in place:
 	 * encoder->[hdmi encoder bridge]->[dw-hdmi bridge]->[display connector bridge]->[display connector]

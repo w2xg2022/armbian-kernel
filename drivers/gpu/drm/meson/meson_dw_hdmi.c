@@ -741,16 +741,10 @@ static void dw_hdmi_setup_hpd(struct dw_hdmi *hdmi,
 	dw_hdmi->data->top_write(dw_hdmi, HDMITX_TOP_INTR_STAT_CLR,
 			  HDMITX_TOP_INTR_HPD_RISE | HDMITX_TOP_INTR_HPD_FALL);
 
-	/*
-	 * X98mini: 不放行 HPD 的 rise/fall。這條中斷線同時承載 DWC 控制器
-	 * 中斷（I2CM DONE，EDID 讀取靠它），不能整條 disable_irq；但 HPD
-	 * 事件會進 threaded irq，與 6.18 的 drm_client_dev_hotplug /
-	 * fbdev atomic commit 互鎖。因此只保留 CORE(bit0)，熱插拔改用
-	 * 輪詢（connector .detect 直接讀 HDMITX_TOP_STAT0）。
-	 */
+	/* Unmask interrupts */
 	dw_hdmi_top_write_bits(dw_hdmi, HDMITX_TOP_INTR_MASKN,
 			HDMITX_TOP_INTR_HPD_RISE | HDMITX_TOP_INTR_HPD_FALL,
-			0);
+			HDMITX_TOP_INTR_HPD_RISE | HDMITX_TOP_INTR_HPD_FALL);
 }
 
 static const struct dw_hdmi_phy_ops meson_dw_hdmi_phy_ops = {
@@ -799,8 +793,12 @@ static irqreturn_t dw_hdmi_top_thread_irq(int irq, void *dev_id)
 		dw_hdmi_setup_rx_sense(dw_hdmi->hdmi, hpd_connected,
 				       hpd_connected);
 
-		/* X98mini: HPD 已改用輪詢，這裡不再通知 hotplug，
-		 * 避免與 fbdev atomic commit 死鎖（原本就是這個呼叫出問題） */
+		/* X98mini: 交給 bridge connector 的 hotplug 路徑，
+		 * 不再重複呼叫 drm_helper_hpd_irq_event（6.18 會與
+		 * drm_client_dev_hotplug 互相死鎖） */
+		drm_bridge_hpd_notify(dw_hdmi->bridge,
+				      hpd_connected ? connector_status_connected
+						    : connector_status_disconnected);
 	}
 
 	return IRQ_HANDLED;
@@ -1062,10 +1060,11 @@ static int meson_dw_hdmi_bind(struct device *dev, struct device *master,
 	meson_dw_hdmi_init(meson_dw_hdmi);
 
 	/*
-	 * X98mini: 這裡原本是 disable_irq(irq)，用來繞開 HPD/fbcon 死鎖。
-	 * 但那會連 DWC 的 I2CM DONE 中斷一起掐掉，導致 DDC 讀 EDID 每次
-	 * 都等到 timeout（-EAGAIN）。改為在 setup_hpd 只遮 HPD、保留 CORE。
+	 * X98mini: 暫時停用 HPD 中斷。6.18 的 drm_client_dev_hotplug 會在
+	 * threaded irq 裡與 fbdev client 的 atomic commit 互鎖，
+	 * 導致 fbcon/setfont 永久 D 狀態。熱插入改用 polling 偵測。
 	 */
+	disable_irq(irq);
 
 	/* Bridge / Connector */
 
@@ -1077,17 +1076,8 @@ static int meson_dw_hdmi_bind(struct device *dev, struct device *master,
 	dw_plat_data->ycbcr_420_allowed = true;
 	dw_plat_data->disable_cec = true;
 	dw_plat_data->output_port = 1;
-	if (dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-s4-dw-hdmi")) {
+	if (dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-s4-dw-hdmi"))
 		dw_plat_data->phy_force_vendor = 1;
-		/*
-		 * X98mini(S4): HPD 走輪詢，這條 irq 只留 I2CM(DDC/EDID) 的
-		 * 完成中斷。實測（20261204）：若讓 dw_hdmi_irq() 在 probe/
-		 * bind 階段跑 drm_helper_hpd_irq_event()，會跟 6.18 的
-		 * fbdev client 互鎖，整機卡死——黑屏、網口不亮、netconsole
-		 * 也吐不出東西，rootfs 從未掛載。
-		 */
-		dw_plat_data->no_hpd_irq = 1;
-	}
 
 	if (dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-gxl-dw-hdmi") ||
 	    dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-gxm-dw-hdmi") ||

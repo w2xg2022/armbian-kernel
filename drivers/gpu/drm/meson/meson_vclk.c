@@ -762,6 +762,7 @@ static void s4_pll_set_params(struct meson_drm *priv, unsigned int m,
 				      unsigned int od2, unsigned int od3)
 {
 	unsigned int val;
+	int retries = 100;
 
 	DRM_DEBUG_DRIVER("%s: m = %d, frac = %d, od1 = %d, od2 = %d, od3 = %d\n",
 			__func__, m, frac, od1, od2, od3);
@@ -815,7 +816,11 @@ static void s4_pll_set_params(struct meson_drm *priv, unsigned int m,
 					      == HDMI_PLL_LOCK_S4),
 					      10, 100))
 			break;
-	} while (1);
+	} while (--retries);
+
+	if (!retries)
+		pr_err("meson_vclk: S4 HDMI PLL failed to lock (m=%#x frac=%#x)\n",
+		       m, frac);
 
 	regmap_update_bits(priv->hhi, ANACTRL_HDMIPLL_CTRL0,
 				3 << 16, pll_od_to_reg(od1) << 16);
@@ -1148,18 +1153,23 @@ static void meson_vclk_set(struct meson_drm *priv,
 		meson_hdmi_pll_set_params(priv, m, frac, od1, od2, od3);
 	} else if (meson_vpu_is_compatible(priv, VPU_COMPATIBLE_S4)) {
 		switch (pll_base_freq) {
-		case 2970000:
+		case 2970000000:
 			m = 0x7b;
 			frac = vic_alternate_clock ? 0x140b4 : 0x18000;
 			break;
-		case 4320000:
+		case 4320000000:
 			m = vic_alternate_clock ? 0xb3 : 0xb4;
 			frac = vic_alternate_clock ? 0x1a3ee : 0;
 			break;
-		case 5940000:
+		case 5940000000:
 			m = 0xf7;
 			frac = vic_alternate_clock ? 0x8148 : 0x10000;
 			break;
+		}
+		if (!m) {
+			pr_err("meson_vclk: no S4 HDMI PLL setting for %lluHz\n",
+			       pll_base_freq);
+			return;
 		}
 		meson_hdmi_pll_set_params(priv, m, frac, od1, od2, od3);
 	}

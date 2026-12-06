@@ -15,8 +15,15 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu bc bison flex             libssl-dev libelf-dev dwarves lz4 xz-utils yamllint
-          pip install dtschema
+          sudo apt-get install -y gcc-aarch64-linux-gnu bc bison flex             libssl-dev libelf-dev dwarves lz4 xz-utils yamllint python3-venv
+
+      - name: Install dtschema
+        continue-on-error: true
+        run: |
+          python3 -m venv $HOME/dtvenv
+          $HOME/dtvenv/bin/pip install -U pip setuptools wheel packaging
+          $HOME/dtvenv/bin/pip install dtschema
+          echo "$HOME/dtvenv/bin" >> $GITHUB_PATH
 
       - name: Configure
         run: make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- x98mini_defconfig

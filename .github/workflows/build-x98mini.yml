@@ -1,0 +1,63 @@
+name: build-x98mini
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ x98mini/pr-verify ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu bc bison flex             libssl-dev libelf-dev dwarves lz4 xz-utils yamllint
+          pip install dtschema
+
+      - name: Configure
+        run: make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- x98mini_defconfig
+
+      - name: Show the W1 and S4 options
+        run: grep -E 'CONFIG_AML_W1|CONFIG_ARM_MESON_S4|CONFIG_BT_HCIUART_AML|CONFIG_SND_MESON_G12A_TO' .config
+
+      - name: Build Image, dtbs and modules
+        run: make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j$(nproc) Image dtbs modules
+
+      - name: W1 modules
+        run: |
+          find drivers/net/wireless/aml_w1 -name '*.ko' | sort
+          test -f drivers/net/wireless/aml_w1/vmac/aml_sdio.ko
+          test -f drivers/net/wireless/aml_w1/vmac/vlsicomm.ko
+          test -f drivers/net/wireless/aml_w1/bt/sdio_bt.ko
+
+      - name: Binding check
+        continue-on-error: true
+        run: |
+          make ARCH=arm64 dt_binding_check DT_SCHEMA_FILES='amlogic,meson-vpu.yaml amlogic,meson-dw-hdmi.yaml amlogic,s4-cpufreq.yaml amlogic,meson-gx-mmc.yaml amlogic,g12a-usb2-phy.yaml amlogic,g12a-toacodec.yaml amlogic,g12a-tohdmitx.yaml amlogic,w155s2-bt.yaml' 2>&1 | tee binding-check.log | tail -60
+
+      - name: dtbs_check
+        continue-on-error: true
+        run: |
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- dtbs_check DT_SCHEMA_FILES='amlogic,meson-vpu.yaml amlogic,meson-dw-hdmi.yaml amlogic,s4-cpufreq.yaml amlogic,meson-gx-mmc.yaml amlogic,g12a-usb2-phy.yaml amlogic,g12a-toacodec.yaml amlogic,g12a-tohdmitx.yaml amlogic,w155s2-bt.yaml' 2>&1 | grep -i 's4-s905w2-x98mini\|meson-s4' | head -80
+
+      - name: dtc warnings of the board
+        run: |
+          touch arch/arm64/boot/dts/amlogic/meson-s4-s905w2-x98mini.dts
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- W=1 arch/arm64/boot/dts/amlogic/meson-s4-s905w2-x98mini.dtb 2>&1 | tail -30
+
+      - name: Package kernel
+        run: |
+          VER=$(make -s kernelrelease ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LOCALVERSION=-ophub)
+          mkdir -p out && cp arch/arm64/boot/Image out/zImage
+          cp arch/arm64/boot/dts/amlogic/meson-s4-s905w2-x98mini.dtb out/
+          md5sum out/* | tee out/MD5SUMS
+          echo $VER > out/VERSION
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x98mini-pr-verify
+          path: out/*

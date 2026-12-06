@@ -19,9 +19,9 @@ jobs:
           sudo apt-get install -y gcc-aarch64-linux-gnu bc bison flex libssl-dev libelf-dev yamllint device-tree-compiler python3-venv
           python3 -m venv $HOME/dtvenv
           $HOME/dtvenv/bin/pip install -U pip setuptools wheel packaging
-          $HOME/dtvenv/bin/pip install dtschema
+          $HOME/dtvenv/bin/pip install "dtschema<2025.12"
           echo "$HOME/dtvenv/bin" >> $GITHUB_PATH
-          dt-validate --version
+          $HOME/dtvenv/bin/dt-validate --version
 
       - name: Binding check (one schema at a time)
         run: |

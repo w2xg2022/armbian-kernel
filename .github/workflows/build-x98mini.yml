@@ -2,8 +2,6 @@ name: build-x98mini
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ x98mini/pr-verify ]
 
 jobs:
   verify:

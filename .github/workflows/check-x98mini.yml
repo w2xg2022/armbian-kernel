@@ -1,0 +1,39 @@
+name: check-x98mini
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ x98mini/pr-verify ]
+    paths: [ '.github/workflows/check-x98mini.yml' ]
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu bc bison flex libssl-dev libelf-dev yamllint device-tree-compiler python3-venv
+          python3 -m venv $HOME/dtvenv
+          $HOME/dtvenv/bin/pip install -U pip setuptools wheel packaging
+          $HOME/dtvenv/bin/pip install dtschema
+          echo "$HOME/dtvenv/bin" >> $GITHUB_PATH
+          dt-validate --version
+
+      - name: Binding check (one schema at a time)
+        run: |
+          make ARCH=arm64 x98mini_defconfig >/dev/null
+          for f in amlogic,meson-vpu.yaml amlogic,meson-dw-hdmi.yaml amlogic,s4-cpufreq.yaml amlogic,meson-gx-mmc.yaml amlogic,g12a-usb2-phy.yaml amlogic,g12a-toacodec.yaml amlogic,g12a-tohdmitx.yaml amlogic,w155s2-bt.yaml; do
+            echo "=== $f"
+            make ARCH=arm64 dt_binding_check DT_SCHEMA_FILES=$f 2>&1 | grep -vE '^  (HOSTCC|DTEX|CHKDT|SCHEMA|LINT|HOSTLD)' | grep -E "$f|rror|arning" || echo '(no messages for this schema)'
+          done
+
+      - name: dtbs_check and dtc warnings for the X98mini dtb
+        run: |
+          rm -f arch/arm64/boot/dts/amlogic/meson-s4-s905w2-x98mini.dtb
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- W=1 CHECK_DTBS=y amlogic/meson-s4-s905w2-x98mini.dtb 2>&1 | tee dtbs-check.log | grep -vE '^  (HOSTCC|HOSTLD|SCHEMA|DTC)' | head -150
+          echo '--- summary'
+          grep -c 'x98mini.dtb' dtbs-check.log || true

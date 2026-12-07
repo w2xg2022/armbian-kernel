@@ -2459,21 +2459,26 @@ static const struct drm_edid *dw_hdmi_edid_read(struct dw_hdmi *hdmi,
 	const struct edid *edid;
 
 	/*
-	 * Without an EDID the sink capabilities are unknown. Assume an HDMI
-	 * sink with audio rather than driving the link as DVI, so that
-	 * boards whose DDC cannot be read still get HDMI audio.
+	 * Without an EDID the sink capabilities are unknown. Platforms whose
+	 * DDC cannot be read can ask for an HDMI sink with audio to be assumed
+	 * so that HDMI audio is still configured. Everyone else keeps the
+	 * default behaviour.
 	 */
 	if (!hdmi->ddc) {
-		hdmi->sink_is_hdmi = true;
-		hdmi->sink_has_audio = true;
+		if (hdmi->plat_data->assume_hdmi_audio_without_edid) {
+			hdmi->sink_is_hdmi = true;
+			hdmi->sink_has_audio = true;
+		}
 		return NULL;
 	}
 
 	drm_edid = drm_edid_read_ddc(connector, hdmi->ddc);
 	if (!drm_edid) {
 		dev_dbg(hdmi->dev, "failed to get edid\n");
-		hdmi->sink_is_hdmi = true;
-		hdmi->sink_has_audio = true;
+		if (hdmi->plat_data->assume_hdmi_audio_without_edid) {
+			hdmi->sink_is_hdmi = true;
+			hdmi->sink_has_audio = true;
+		}
 		return NULL;
 	}
 

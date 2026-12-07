@@ -793,8 +793,7 @@ static irqreturn_t dw_hdmi_top_thread_irq(int irq, void *dev_id)
 		dw_hdmi_setup_rx_sense(dw_hdmi->hdmi, hpd_connected,
 				       hpd_connected);
 
-		/* X98mini: 交给 bridge connector 的 hotplug 路径，
-		 * 不再重复调用 drm_helper_hpd_irq_event */
+		drm_helper_hpd_irq_event(dw_hdmi->bridge->dev);
 		drm_bridge_hpd_notify(dw_hdmi->bridge,
 				      hpd_connected ? connector_status_connected
 						    : connector_status_disconnected);
@@ -1059,10 +1058,13 @@ static int meson_dw_hdmi_bind(struct device *dev, struct device *master,
 	meson_dw_hdmi_init(meson_dw_hdmi);
 
 	/*
-	 * X98mini: 暂时停用 HDMI 中断，热插拔改由 connector 轮询检测。
-	 * 已实测可稳定开机；开机时 EDID 可能读不到，需重新插拔 HDMI。
+	 * S4 only: keep the HDMI interrupt disabled and detect hotplug by
+	 * connector polling. Enabling it while binding deadlocks against the
+	 * fbdev client. The side effect is that the DDC completion interrupt
+	 * is lost too, so the EDID cannot be read on S4.
 	 */
-	disable_irq(irq);
+	if (dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-s4-dw-hdmi"))
+		disable_irq(irq);
 
 	/* Bridge / Connector */
 
@@ -1074,8 +1076,11 @@ static int meson_dw_hdmi_bind(struct device *dev, struct device *master,
 	dw_plat_data->ycbcr_420_allowed = true;
 	dw_plat_data->disable_cec = true;
 	dw_plat_data->output_port = 1;
-	if (dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-s4-dw-hdmi"))
+	if (dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-s4-dw-hdmi")) {
 		dw_plat_data->phy_force_vendor = 1;
+		/* The EDID is not readable on S4, see above */
+		dw_plat_data->assume_hdmi_audio_without_edid = true;
+	}
 
 	if (dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-gxl-dw-hdmi") ||
 	    dw_hdmi_is_compatible(meson_dw_hdmi, "amlogic,meson-gxm-dw-hdmi") ||

@@ -263,19 +263,17 @@
 	status = "okay";
 };
 
-/*
- * Vendor's own crg_host_init() unconditionally adds this property on every
- * S4/S4D/T3/T5/T7 board, host mode or not, suggesting it's a baseline
- * requirement rather than a board-specific workaround. generic-xhci's
- * xhci-plat.c already has a matching upstream quirk — USB2 LPM state
- * transitions on this xHC likely corrupt its own register state (plausible
- * match for the external-abort-in-xhci_ring_ep_doorbell crash seen whenever
- * a USB device is plugged in), independent of the board having no wired
- * SuperSpeed ports (confirmed from the stock Android dts: usb3phy portnum=0,
- * matching the 4-pin USB2-only Type-A connectors on this board).
- */
 &usb {
 	status = "okay";
+};
+
+/*
+ * The vendor driver adds this property unconditionally on every S4 class
+ * board. USB2 LPM state transitions on this xHC are unreliable (an external
+ * abort in xhci_ring_ep_doorbell shows up whenever a device is plugged in),
+ * so keep LPM disabled. The board has USB2-only Type-A connectors.
+ */
+&crg_xhci {
 	usb2-lpm-disable;
 };
 
@@ -417,19 +415,20 @@
 };
 
 /*
- * S4 的 GPU 供电是固定回路，没有可编程的 regulator。
- * panfrost 对 g12a-mali 会去找名为 "mali" 的 supply，缺了会报
- * _opp_set_regulators 失败并退成 dummy；这里补一个 fixed regulator，
- * 让电压域描述正确，同时保留 devfreq OPP 运作。
+ * The GPU supply on S4 is a fixed rail without a programmable regulator.
+ * panfrost looks for a supply named "mali" for g12a-mali and falls back to
+ * a dummy regulator (_opp_set_regulators fails) if it is missing, so
+ * describe the rail with a fixed regulator.
  */
 / {
 	vdd_gpu: regulator-vdd-gpu {
 		compatible = "regulator-fixed";
 		regulator-name = "vdd_gpu";
 		/*
-		 * fixed regulator 要求 min == max，否则 probe 回 -EINVAL，
-		 * panfrost 会永远卡在 deferred probe。
-		 * S4 的 mali 节点没有 OPP 电压表，不会要求其他电压。
+		 * A fixed regulator requires min == max, otherwise probe
+		 * returns -EINVAL and panfrost stays in deferred probe
+		 * forever. The S4 mali node has no OPP voltage table, so
+		 * no other voltage is requested.
 		 */
 		regulator-min-microvolt = <800000>;
 		regulator-max-microvolt = <800000>;
@@ -476,7 +475,7 @@
 #include <dt-bindings/thermal/thermal.h>
 
 / {
-	cpufreq {
+	cpufreq@fe060004 {
 		compatible = "amlogic,s4-cpufreq";
 		reg = <0x0 0xfe060004 0x0 0x4>;
 	};

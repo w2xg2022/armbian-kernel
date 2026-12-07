@@ -114,7 +114,7 @@
 	};
 
 	soc_temp: temperature-sensor@fe020000 {
-		compatible = "amlogic,t7-thermal";
+		compatible = "amlogic,s4-thermal", "amlogic,t7-thermal";
 		reg = <0x0 0xfe020000 0x0 0x50>;
 		interrupts = <GIC_SPI 30 IRQ_TYPE_LEVEL_HIGH>;
 		clocks = <&clkc_periphs CLKID_TS>;
@@ -761,6 +761,7 @@
 						interrupts = <GIC_SPI 75 IRQ_TYPE_LEVEL_HIGH>;
 						reg = <8>;
 						max-speed = <100>;
+						amlogic,force-100m-full;
 					};
 				};
 			};

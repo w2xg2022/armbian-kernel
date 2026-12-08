@@ -1624,66 +1624,6 @@ enum wifi_mac_wmm_phymode
     WIFINET_WMM_PHYMODE_MAX,
 };
 
-static struct WmeParamDefault const ap_phy_param_AC_BK[WIFINET_WMM_PHYMODE_MAX] =
-{
-    {          7,                4,               10,                 0,              0 },
-    {          7,                4,               10,                 0,              0 },
-};
-
-static struct WmeParamDefault const ap_phy_param_AC_BE[WIFINET_WMM_PHYMODE_MAX] =
-{
-    {          3,                4,                6,                  0,              0 },
-    {          3,                4,                6,                  0,              0 },
-};
-
-static struct WmeParamDefault const ap_phy_param_AC_VI[WIFINET_WMM_PHYMODE_MAX] =
-{
-    {          1,                3,               4,                 188,              0 },
-    {          1,                3,               4,                  94,              0 },
-};
-
-static struct WmeParamDefault const ap_phy_param_AC_VO[WIFINET_WMM_PHYMODE_MAX] =
-{
-    {          1,                2,               3,                 102,              0 },
-    {          1,                2,               3,                  47,              0 },
-};
-
-static struct WmeParamDefault const sta_phy_param_AC_BK[WIFINET_WMM_PHYMODE_MAX] =
-{
-    {          7,                4,               10,                 0,              0 },
-    {          7,                4,               10,                 0,              0 },
-};
-
-static struct WmeParamDefault const sta_phy_param_AC_BE[WIFINET_WMM_PHYMODE_MAX] =
-{
-    {          3,                4,              10,                  0,              0 },
-    {          3,                4,              10,                  0,              0 },
-};
-
-static struct WmeParamDefault const sta_phy_param_AC_VI[WIFINET_WMM_PHYMODE_MAX] =
-{
-    {          2,                3,               4,                 188,              0 },
-    {          2,                3,               4,                  94,              0 },
-};
-
-static struct WmeParamDefault const sta_phy_param_AC_VO[WIFINET_WMM_PHYMODE_MAX] =
-{
-    {          2,                2,               3,                 102,              0 },
-    {          2,                2,               3,                  47,              0 },
-};
-
-static struct WmeParamDefault const phy_param_BE_nonqos[WIFINET_WMM_PHYMODE_MAX] =
-{
-    {          2,                5,               10,          0,  0 },
-    {          2,                4,               10,          0,  0 },
-};
-
-static const unsigned char log_cwwin_BE_agg_log[WIFINET_WMM_PHYMODE_MAX] =
-{
-    4,
-    3,
-};
-
 #define AML_GET_LE16(a) ((u16) (((a)[1] << 8) | (a)[0]))
 
 #endif /* _NET80211_IEEE80211_H_ */

@@ -1,11 +1,10 @@
 #include "wifi_mac_com.h"
+#include "wifi_glue.h"
 #include "crypto/aes_wrap.h"
 #include "crypto/wlancrypto_wrap.h"
 
 #ifdef AML_WPA3
 
-extern unsigned int fi_ahb_read(unsigned int addr);
-extern void fi_ahb_write(unsigned int addr,unsigned int data);
 
 void wifi_mac_disable_hw_mgmt_decrypt(void) {
     unsigned int reg_val;

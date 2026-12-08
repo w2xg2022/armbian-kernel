@@ -546,7 +546,7 @@ static unsigned char aml_iwpriv_set_mac_mode(unsigned int set)
     return 0;
 }
 
-void aml_iwpriv_set_wfa_mode(struct wlan_net_vif *wnet_vif, unsigned char is_enable)
+static void aml_iwpriv_set_wfa_mode(struct wlan_net_vif *wnet_vif, unsigned char is_enable)
 {
     struct wifi_mac * wifimac = wnet_vif->vm_wmac;
     wifimac->wm_wfa_enable = is_enable;

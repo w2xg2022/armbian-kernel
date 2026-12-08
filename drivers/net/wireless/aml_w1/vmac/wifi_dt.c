@@ -16,6 +16,7 @@
  */
 
 #include <linux/module.h>
+#include "wifi_glue.h"
 #include <linux/platform_device.h>
 #include <linux/of.h>
 #include <linux/of_irq.h>

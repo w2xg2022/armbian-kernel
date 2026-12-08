@@ -63,7 +63,67 @@ static unsigned char wifi_mac_clear_host_wake_status(void)
     return 0;
 }
 
-unsigned char wifi_mac_set_wifi_insmod_status(void)
+static struct WmeParamDefault const ap_phy_param_AC_BK[WIFINET_WMM_PHYMODE_MAX] =
+{
+    {          7,                4,               10,                 0,              0 },
+    {          7,                4,               10,                 0,              0 },
+};
+
+static struct WmeParamDefault const ap_phy_param_AC_BE[WIFINET_WMM_PHYMODE_MAX] =
+{
+    {          3,                4,                6,                  0,              0 },
+    {          3,                4,                6,                  0,              0 },
+};
+
+static struct WmeParamDefault const ap_phy_param_AC_VI[WIFINET_WMM_PHYMODE_MAX] =
+{
+    {          1,                3,               4,                 188,              0 },
+    {          1,                3,               4,                  94,              0 },
+};
+
+static struct WmeParamDefault const ap_phy_param_AC_VO[WIFINET_WMM_PHYMODE_MAX] =
+{
+    {          1,                2,               3,                 102,              0 },
+    {          1,                2,               3,                  47,              0 },
+};
+
+static struct WmeParamDefault const sta_phy_param_AC_BK[WIFINET_WMM_PHYMODE_MAX] =
+{
+    {          7,                4,               10,                 0,              0 },
+    {          7,                4,               10,                 0,              0 },
+};
+
+static struct WmeParamDefault const sta_phy_param_AC_BE[WIFINET_WMM_PHYMODE_MAX] =
+{
+    {          3,                4,              10,                  0,              0 },
+    {          3,                4,              10,                  0,              0 },
+};
+
+static struct WmeParamDefault const sta_phy_param_AC_VI[WIFINET_WMM_PHYMODE_MAX] =
+{
+    {          2,                3,               4,                 188,              0 },
+    {          2,                3,               4,                  94,              0 },
+};
+
+static struct WmeParamDefault const sta_phy_param_AC_VO[WIFINET_WMM_PHYMODE_MAX] =
+{
+    {          2,                2,               3,                 102,              0 },
+    {          2,                2,               3,                  47,              0 },
+};
+
+static struct WmeParamDefault const phy_param_BE_nonqos[WIFINET_WMM_PHYMODE_MAX] =
+{
+    {          2,                5,               10,          0,  0 },
+    {          2,                4,               10,          0,  0 },
+};
+
+static const unsigned char log_cwwin_BE_agg_log[WIFINET_WMM_PHYMODE_MAX] =
+{
+    4,
+    3,
+};
+
+static unsigned char wifi_mac_set_wifi_insmod_status(void)
 {
     w1_wifi_in_insmod = 1;
     return 0;
@@ -3859,7 +3919,7 @@ wifi_mac_build_country_ie_5G(struct wifi_mac *wifimac)
     WIFI_CHANNEL_UNLOCK(wifimac);
 }
 
-void
+static void
 wifi_mac_build_country_ie_2G_and_5G(struct wifi_mac *wifimac)
 {
     struct wifi_channel *c;
@@ -4123,7 +4183,7 @@ int wifi_mac_create_vmac(struct wifi_mac *wifimac, void *ifr, int cmdFromwhr)
     }
 
     /* interface name 'wlan0', 'p2p0'.... for net device*/
-    strncpy(name, vmparam.vm_param_name, sizeof(name) - 1);
+    strscpy(name, vmparam.vm_param_name, sizeof(name));
     vid = wifi_mac_get_new_vmac_id(wifimac);
     if (vid < 0) {
        ERROR_DEBUG_OUT("alloc wnet_vif id %d <%s>  < fail > \n",vid, vmparam.vm_param_name);

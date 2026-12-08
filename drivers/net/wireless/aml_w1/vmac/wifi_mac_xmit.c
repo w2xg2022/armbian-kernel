@@ -115,12 +115,12 @@ static int wifi_mac_classify(struct wifi_station *sta, struct sk_buff *skb)
 
 static int is_rtsp_play(char *buf)
 {
-    return (buf + 3) && (*(buf + 3) | *(buf + 2) << 8 | *(buf + 1) << 16 | *buf << 24) == 0x504c4159;
+    return (*(buf + 3) | *(buf + 2) << 8 | *(buf + 1) << 16 | *buf << 24) == 0x504c4159;
 }
 
 static int is_rtsp_play_session(char *buf)
 {
-    return (buf + 3) && (*(buf + 3) | *(buf + 2) << 8 | *(buf + 1) << 16 | *buf << 24) == 0x53657373;
+    return (*(buf + 3) | *(buf + 2) << 8 | *(buf + 1) << 16 | *buf << 24) == 0x53657373;
 }
 
 
@@ -3836,7 +3836,7 @@ void wifi_mac_complete_wbuf(struct sk_buff *skbbuf, int errcode)
     }
 }
 
-unsigned char *
+static unsigned char *
 wifi_mac_add_wide_bandwidth_subie(unsigned char *frm,struct wifi_station *sta)
 {
     struct wlan_net_vif *wnet_vif = sta->sta_wnet_vif;

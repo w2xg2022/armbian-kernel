@@ -6,6 +6,7 @@ namespace FW_NAME
 #endif
 
 #include "wifi_hal_com.h"
+#include "wifi_glue.h"
 #include "wifi_hal.h"
 #include "wifi_hif.h"
 #include "wifi_hal_cmd.h"
@@ -1957,7 +1958,7 @@ extern int drv_rate_setup(struct drv_private *drv_priv, enum wifi_mac_macmode mo
 extern int drv_channel_init(struct drv_private *drv_priv, unsigned int cc);
 extern void aml_set_mac_control_register(void);
 
-int cmp_vid(struct drv_private *drv_priv)
+static int cmp_vid(struct drv_private *drv_priv)
 {
     struct wlan_net_vif *wnet_vif = NULL;
     unsigned char myaddr[WIFINET_ADDR_LEN] = { mac_addr0, mac_addr1, mac_addr2, mac_addr3, mac_addr4, mac_addr5 };
@@ -2383,8 +2384,6 @@ int hal_reinit_priv(void) {
     return 0;
 }
 
-extern unsigned int rf_read_register(unsigned int addr);
-extern void rf_write_register(unsigned int addr,unsigned int data);
 void hal_exit_priv(void)
 {
     struct hal_private *hal_priv = hal_get_priv();

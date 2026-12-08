@@ -191,6 +191,14 @@
 	phy-mode = "rmii";
 };
 
+/*
+ * The internal PHY on this board only links reliably at 100 Mbit/s full
+ * duplex, so advertise nothing else.
+ */
+&internal_ephy {
+	amlogic,force-100m-full;
+};
+
 &sdio {
 	status = "okay";
 	pinctrl-0 = <&sdio_pins>;
@@ -260,6 +268,14 @@
 };
 
 &vpu {
+	status = "okay";
+};
+
+&usb2_phy0 {
+	status = "okay";
+};
+
+&usb2_phy1 {
 	status = "okay";
 };
 

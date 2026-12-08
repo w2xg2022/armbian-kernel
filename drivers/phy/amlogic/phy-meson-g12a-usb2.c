@@ -266,12 +266,12 @@ static int phy_meson_g12a_usb2_init(struct phy *phy)
 		/* Analog Settings */
 		value = FIELD_PREP(PHY_CTRL_R13_MIN_COUNT_FOR_SYNC_DET, 7);
 		if (priv->soc_id == MESON_SOC_S4) {
-			regmap_update_bits(priv->regmap, PHY_CTRL_R14, 
+			regmap_update_bits(priv->regmap, PHY_CTRL_R14,
 				PHY_CTRL_R14_DISCONNECT_THRESHOLD_S4,
 				FIELD_PREP(PHY_CTRL_R14_DISCONNECT_THRESHOLD_S4, 2));
 			value |= PHY_CTRL_R13_UPDATE_PMA_SIGNALS;
 		}
-		
+
 		regmap_write(priv->regmap, PHY_CTRL_R13, value);
 	}
 
@@ -282,7 +282,7 @@ static int phy_meson_g12a_usb2_init(struct phy *phy)
 
 	if (priv->soc_id == MESON_SOC_S4)
 		value |= FIELD_PREP(PHY_CTRL_R3_HSDIC_REF, 3);
-		
+
 	regmap_write(priv->regmap, PHY_CTRL_R3, value);
 
 	if (priv->soc_id == MESON_SOC_G12A) {

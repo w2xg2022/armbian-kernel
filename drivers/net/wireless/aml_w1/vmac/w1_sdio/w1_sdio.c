@@ -1,4 +1,5 @@
 #include "w1_sdio.h"
+#include "../wifi_glue.h"
 #include <linux/mutex.h>
 
 #include "chip_pmu_reg.h"
@@ -1211,7 +1212,6 @@ static void config_pmu_reg_off(void)
     }
 }
 
-extern int wifi_irq_num(void);
 static void aml_sdio_shutdown(struct device *device)
 {
     pr_debug("===>>> enter %s <<<===\n", __func__);
@@ -1410,8 +1410,6 @@ EXPORT_SYMBOL(w1_set_wifi_bt_sdio_driver_bit);
 EXPORT_SYMBOL(w1_g_w1_hwif_sdio);
 EXPORT_SYMBOL(w1_g_w1_hif_ops);
 
-extern int wifi_dt_register(void);
-extern void wifi_dt_unregister(void);
 
 static int aml_w1_sdio_insmod(void)
 {

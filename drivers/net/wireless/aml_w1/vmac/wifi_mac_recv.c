@@ -1506,26 +1506,26 @@ bad:
     }
 }
 
-static int __inline
+static inline int
 iswpaoui(const unsigned char *frm)
 {
     return frm[1] > 3 && READ_32L((unsigned char *)(frm+2)) == ((WPA_OUI_TYPE<<24)|WPA_OUI);
 }
 
-static int __inline
+static inline int
 iswmeoui(const unsigned char *frm)
 {
     return frm[1] > 3 && READ_32L((unsigned char *)(frm+2)) == ((WME_OUI_TYPE<<24)|WME_OUI);
 }
 
-static int __inline
+static inline int
 iswmeparam(const unsigned char *frm)
 {
     return frm[1] > 5 && READ_32L((unsigned char *)(frm+2)) == ((WME_OUI_TYPE<<24)|WME_OUI) &&
            frm[6] == WME_PARAM_OUI_SUBTYPE;
 }
 
-static int __inline
+static inline int
 iswmeinfo(const unsigned char *frm)
 {
     return frm[1] > 5 && READ_32L((unsigned char *)(frm+2)) == ((WME_OUI_TYPE<<24)|WME_OUI) &&

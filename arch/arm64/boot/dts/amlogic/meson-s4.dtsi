@@ -761,7 +761,6 @@
 						interrupts = <GIC_SPI 75 IRQ_TYPE_LEVEL_HIGH>;
 						reg = <8>;
 						max-speed = <100>;
-						amlogic,force-100m-full;
 					};
 				};
 			};
@@ -913,6 +912,7 @@
 				resets = <&reset RESET_USBPHY20>;
 				reset-names = "phy";
 				#phy-cells = <0>;
+				status = "disabled";
 			};
 
 			usb2_phy1: phy@3e000 {
@@ -923,6 +923,7 @@
 				resets = <&reset RESET_USBPHY21>;
 				reset-names = "phy";
 				#phy-cells = <0>;
+				status = "disabled";
 			};
 
 			sec_ao: ao-secure@10220 {
@@ -1318,10 +1319,10 @@
 		dr_mode = "host";
 		phys = <&usb2_phy0>, <&usb2_phy1>;
 		phy-names = "usb2-phy0", "usb2-phy1";
+		status = "disabled";
 
 		crg_xhci: usb@fde00000 {
 			compatible = "generic-xhci";
-			status = "okay";
 			reg = <0x0 0xfde00000 0x0 0x100000>;
 			interrupts = <GIC_SPI 130 IRQ_TYPE_LEVEL_HIGH>;
 			clocks = <&clkc_periphs CLKID_USB1_TO_DDR>;

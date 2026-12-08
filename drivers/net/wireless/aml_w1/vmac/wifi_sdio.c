@@ -20,6 +20,7 @@ namespace FW_NAME
 #endif
 
 #include "wifi_hal.h"
+#include "wifi_glue.h"
 #include "wifi_hif.h"
 #include "chip_intf_reg.h"
 #include "chip_ana_reg.h"
@@ -1506,11 +1507,8 @@ static void config_pmu_reg(bool is_power_on)
     }
 }
 
-extern unsigned char w1_set_wifi_bt_sdio_driver_bit(bool is_register, int shift);
 extern unsigned char w1_w1_sdio_driver_insmoded;
 extern unsigned char w1_w1_sdio_after_porbe;
-extern int  w1_aml_w1_sdio_init(void);
-extern void  w1_aml_w1_sdio_exit(void);
 
 int aml_sdio_init(void)
 {

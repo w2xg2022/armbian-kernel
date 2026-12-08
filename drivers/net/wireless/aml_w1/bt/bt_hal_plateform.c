@@ -336,7 +336,7 @@ static int config_bt_pmu_reg(bool is_power_on)
 }
 
 extern unsigned char w1_wifi_in_insmod;
-int  bt_aml_sdio_init(void)
+static int bt_aml_sdio_init(void)
 {
     int ret = 0;
     int cnt = 0;
@@ -677,4 +677,5 @@ static void __exit amlbt_sdio_exit(void)
 module_param(chip_name, charp, S_IRUGO);
 module_init(amlbt_sdio_init);
 module_exit(amlbt_sdio_exit);
+MODULE_DESCRIPTION("Amlogic W1 SDIO Bluetooth transport");
 MODULE_LICENSE("GPL");

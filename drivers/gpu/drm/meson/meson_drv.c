@@ -214,7 +214,7 @@ static int meson_drv_bind_master(struct device *dev, bool has_components)
 	struct meson_drm *priv;
 	struct drm_device *drm;
 	struct resource *res;
-	
+
 	void __iomem *regs;
 	int ret, i;
 

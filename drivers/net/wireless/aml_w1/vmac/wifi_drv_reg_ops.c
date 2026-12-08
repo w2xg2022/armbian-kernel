@@ -1,4 +1,5 @@
 #include "wifi_hal_com.h"
+#include "wifi_glue.h"
 
 #define  I2C_CLK_QTR   0x4  //old parameter 0x82
 

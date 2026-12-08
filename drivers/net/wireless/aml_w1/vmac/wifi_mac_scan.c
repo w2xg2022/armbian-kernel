@@ -1581,7 +1581,7 @@ int wifi_mac_scan_timeout_ex(void *arg)
     return OS_TIMER_NOT_REARMED;
 }
 
-int wifi_mac_scan_abort_ex(void *arg)
+static int wifi_mac_scan_abort_ex(void *arg)
 {
     struct wifi_mac_scan_state *ss = (struct wifi_mac_scan_state *) arg;
     struct wlan_net_vif *wnet_vif = ss->VMacPriv;

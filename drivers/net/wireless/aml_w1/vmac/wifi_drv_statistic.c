@@ -939,7 +939,7 @@ void sts_prt_agc_field(unsigned short addr,
 
 
 
-void sts_gen_prt_info(unsigned short addr,
+static void sts_gen_prt_info(unsigned short addr,
                          unsigned int idx_start, unsigned idx_end,
                          char* sts_tag[], char* sts_info[], unsigned int *idx_val, char func_code)
 {
@@ -960,7 +960,7 @@ void sts_gen_prt_info(unsigned short addr,
             }
 }
 
-void sts_read_reg_array(unsigned int* rd0,unsigned int* rd1, unsigned int* rd2, unsigned int* rd3,
+static void sts_read_reg_array(unsigned int* rd0,unsigned int* rd1, unsigned int* rd2, unsigned int* rd3,
                                             unsigned short reg0,unsigned short reg1,unsigned short reg2,unsigned short reg3)
 {
         struct hw_interface* hif = hif_get_hw_interface();

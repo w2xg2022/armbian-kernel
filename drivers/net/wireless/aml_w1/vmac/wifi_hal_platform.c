@@ -6,6 +6,7 @@ namespace FW_NAME
 #endif
 
 #include "wifi_hal_com.h"
+#include "wifi_glue.h"
 #include "wifi_hal_platform.h"
 #include "fucode_em4.h"
 #include "wifi_hif.h"
@@ -44,8 +45,6 @@ struct platform_wifi_gpio amlhal_gpio =
 #endif
 
 };
-extern int wifi_irq_trigger_level(void);
-extern int wifi_irq_num(void);
 #if (USE_GPIO_IRQ==1)
 #if LINUX_VERSION_CODE <= KERNEL_VERSION(3,14,29)
 int platform_wifi_request_gpio_irq(void *data)

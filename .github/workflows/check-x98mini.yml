@@ -26,7 +26,7 @@ jobs:
       - name: Binding check (one schema at a time)
         run: |
           make ARCH=arm64 x98mini_defconfig >/dev/null
-          for f in amlogic,meson-vpu.yaml amlogic,meson-dw-hdmi.yaml amlogic,s4-cpufreq.yaml amlogic,meson-gx-mmc.yaml amlogic,g12a-usb2-phy.yaml amlogic,g12a-toacodec.yaml amlogic,g12a-tohdmitx.yaml amlogic,w155s2-bt.yaml; do
+          for f in amlogic,meson-vpu.yaml amlogic,meson-dw-hdmi.yaml amlogic,s4-cpufreq.yaml amlogic,meson-gx-mmc.yaml amlogic,g12a-usb2-phy.yaml amlogic,g12a-toacodec.yaml amlogic,g12a-tohdmitx.yaml amlogic,w155s2-bt.yaml amlogic,meson-internal-phy.yaml; do
             echo "=== $f"
             make ARCH=arm64 dt_binding_check DT_SCHEMA_FILES=$f 2>&1 | grep -vE '^  (HOSTCC|DTEX|CHKDT|SCHEMA|LINT|HOSTLD)' | grep -E "$f|rror|arning" || echo '(no messages for this schema)'
           done

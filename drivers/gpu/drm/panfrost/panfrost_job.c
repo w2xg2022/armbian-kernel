@@ -23,7 +23,15 @@
 #include "panfrost_dump.h"
 
 #define MAX_JM_CTX_PER_FILE 64
-#define JOB_TIMEOUT_MS 500
+/*
+ * H616/H618 boxes can take well over 500 ms for a heavy fragment job; the
+ * default timeout then fires and soft-resets the GPU on every frame. Keep the
+ * value configurable so a board can be tuned without rebuilding the kernel.
+ */
+static int job_timeout_ms = 5000;
+module_param(job_timeout_ms, int, 0644);
+MODULE_PARM_DESC(job_timeout_ms,
+		 "Job timeout in milliseconds (default: 5000)");
 
 #define job_write(dev, reg, data) writel(data, dev->iomem + (reg))
 #define job_read(dev, reg) readl(dev->iomem + (reg))
@@ -852,7 +860,7 @@ int panfrost_jm_init(struct panfrost_device *pfdev)
 		.ops = &panfrost_sched_ops,
 		.num_rqs = DRM_SCHED_PRIORITY_COUNT,
 		.credit_limit = 2,
-		.timeout = msecs_to_jiffies(JOB_TIMEOUT_MS),
+		.timeout = msecs_to_jiffies(job_timeout_ms),
 		.dev = pfdev->base.dev,
 	};
 	struct panfrost_job_slot *js;
